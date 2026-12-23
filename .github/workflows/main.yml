@@ -10,7 +10,6 @@ on:
 jobs:
   package:
     runs-on: ubuntu-latest
-    
 
     steps:
       - name: Checkout
@@ -20,28 +19,29 @@ jobs:
         run: |
           mkdir -p extracted output
 
-          find . -type f -name "*.zip" \
+          find . -maxdepth 2 -type f -name "*.zip" \
             -not -path "./extracted/*" \
             -print0 | while IFS= read -r -d '' f; do
               unzip -o "$f" -d extracted
-          done
+            done
 
-      - name: Find APK
+      - name: Locate APK
         run: |
-          find . -type f -name "*.apk" \
+          find . -type f -iname "*.apk" \
             -not -path "./output/*" \
-            -exec cp {} output/ \;
+            -exec cp -n {} output/ \;
 
-          if [ -z "$(ls -A output)" ]; then
-            echo "ERROR: APK not found."
-            echo "Upload a ZIP containing the original APK."
-            exit 1
-          fi
-
+          echo "Found APK files:"
           ls -lh output/
 
-      - name: Upload APK Artifact
+          test -n "$(find output -type f -iname '*.apk')" || {
+            echo "ERROR: No APK found. Check ZIP contents."
+            exit 1
+          }
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Light-Wars-APK
           path: output/*.apk
+          if-no-files-found: error
