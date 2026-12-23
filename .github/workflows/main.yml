@@ -1,4 +1,5 @@
-name: Light Wars Android Build
+
+name: Light Wars APK Package
 
 on:
   workflow_dispatch:
@@ -7,35 +8,28 @@ on:
       - main
 
 jobs:
-  build:
+  package:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract Uploaded ZIP
+      - name: Find and Copy APK
         run: |
-          mkdir -p extracted
-          find . -maxdepth 1 -name "*.zip" -print0 | while IFS= read -r -d '' f; do
-            unzip -o "$f" -d extracted
-          done
+          mkdir -p output
 
-      - name: Check Unity Project
-        run: |
-          if ! find . -name ProjectVersion.txt | grep -q .; then
-            echo "ERROR: Unity source project not found."
-            echo "An APK file alone cannot be rebuilt as a Unity project."
+          find . -type f -name "*.apk" \
+            -not -path "./output/*" \
+            -exec cp {} output/ \;
+
+          if [ -z "$(ls -A output)" ]; then
+            echo "ERROR: No APK found!"
             exit 1
           fi
 
-      - name: Build Information
-        run: |
-          echo "Unity project detected."
-          echo "Configure Unity license and build settings before building."
-
-      - name: Upload Project Files
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LightWars-Build-Input
-          path: extracted/
+          name: Light-Wars-APK
+          path: output/*.apk
