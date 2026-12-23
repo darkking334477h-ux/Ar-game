@@ -15,20 +15,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Find and Copy APK
+      - name: Extract ZIP Files
         run: |
-          mkdir -p output
+          mkdir -p extracted output
 
+          find . -type f -name "*.zip" \
+            -not -path "./extracted/*" \
+            -print0 | while IFS= read -r -d '' f; do
+              unzip -o "$f" -d extracted
+          done
+
+      - name: Find APK
+        run: |
           find . -type f -name "*.apk" \
             -not -path "./output/*" \
             -exec cp {} output/ \;
 
           if [ -z "$(ls -A output)" ]; then
-            echo "ERROR: No APK found!"
+            echo "ERROR: APK not found."
+            echo "Upload a ZIP containing the original APK."
             exit 1
           fi
 
-      - name: Upload APK
+          ls -lh output/
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Light-Wars-APK
