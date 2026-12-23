@@ -4,8 +4,7 @@ name: LightWars APK Builder
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -15,32 +14,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Show Repository Files
+        run: |
+          echo "Repository files:"
+          find . -maxdepth 4 -type f | head -200
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract LightWars ZIP
+      - name: Extract ZIP
         run: |
           mkdir -p extracted
 
-          ZIP=$(find . -maxdepth 2 -type f \
-            -iname "LightWars_Camera_OneShot_ReferenceGun.zip" \
+          ZIP=$(find . -type f -iname "*.zip" \
+            ! -path "./extracted/*" \
             -print -quit)
 
           if [ -z "$ZIP" ]; then
-            echo "LightWars ZIP not found!"
+            echo "ERROR: No ZIP uploaded to repository!"
             exit 1
           fi
 
-          unzip -q "$ZIP" -d extracted
+          echo "Found: $ZIP"
+          unzip -oq "$ZIP" -d extracted
 
-      - name: Locate Android Project
+      - name: Locate Project
         run: |
-          echo "Searching Android project..."
-
-          find extracted -maxdepth 5 -type f | head -100
+          find extracted -type f | head -150
 
           PROJECT=$(find extracted -type f \( \
             -name settings.gradle \
@@ -48,21 +51,18 @@ jobs:
           \) -print -quit)
 
           if [ -z "$PROJECT" ]; then
-            echo "ERROR: Android Gradle project not found!"
+            echo "ERROR: Gradle project not found!"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          echo "Found: $PROJECT_DIR"
+          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
+      - name: Build APK
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug --stacktrace
